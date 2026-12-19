@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-10-05T04:07:54.809Z",
+  "updatedAt": "2026-12-04T04:36:19.469Z",
   "createdAt": "2026-10-04T18:54:24.687Z",
   "id": "ah1Sd70IPOyACmzD",
   "name": "プライベートリポジトリの自動マージ",
@@ -173,9 +173,9 @@
     "templateCredsSetupCompleted": true
   },
   "pinData": {},
-  "versionId": "35d059b7-9ade-4801-b3a3-67d74f63904a",
+  "versionId": "3c6a5d3e-cf50-4af0-b3a2-d7377f29bb57",
   "activeVersionId": "35d059b7-9ade-4801-b3a3-67d74f63904a",
-  "versionCounter": 48,
+  "versionCounter": 55,
   "triggerCount": 1,
   "tags": [],
   "shared": [
@@ -198,7 +198,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "Version 35d059b7",
-    "description": ""
+    "name": null,
+    "description": null
   }
 }

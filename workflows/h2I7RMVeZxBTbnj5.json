@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-04-17T17:59:49.023Z",
+  "updatedAt": "2026-09-27T06:32:02.047Z",
   "createdAt": "2026-04-17T02:22:48.887Z",
   "id": "h2I7RMVeZxBTbnj5",
   "name": "乗りものニュース",
@@ -28,7 +28,7 @@
     },
     {
       "parameters": {
-        "command": "cd /files/n8n_tools\nnpx tsx src/trafficnews/cli.ts"
+        "command": "cd /files/n8n_tools\nnode src/trafficnews/cli.ts"
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
@@ -131,15 +131,18 @@
   "staticData": {
     "node:Schedule Trigger": {
       "recurrenceRules": []
+    },
+    "node:1時間おきに": {
+      "recurrenceRules": []
     }
   },
   "meta": {
     "templateCredsSetupCompleted": true
   },
   "pinData": {},
-  "versionId": "a044ce68-d930-4a57-80cc-4ab84e9b1566",
+  "versionId": "cea518de-9b6f-449f-9bbf-77a79ad46f11",
   "activeVersionId": null,
-  "versionCounter": 64,
+  "versionCounter": 70,
   "triggerCount": 1,
   "tags": [],
   "shared": [

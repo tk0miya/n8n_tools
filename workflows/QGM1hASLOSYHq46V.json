@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-09-14T15:47:07.756Z",
+  "updatedAt": "2026-11-25T14:41:52.126Z",
   "createdAt": "2026-04-12T04:53:27.712Z",
   "id": "QGM1hASLOSYHq46V",
   "name": "X チェック",
@@ -30,7 +30,7 @@
     {
       "parameters": {
         "executeOnce": "={{ true }}",
-        "command": "cd /files/n8n_tools\nnpx tsx src/xfetch/cli.ts --inline-media swingingpopsicl wafflesjp yoshitwit69"
+        "command": "cd /files/n8n_tools\nnode src/xfetch/cli.ts --inline-media swingingpopsicl wafflesjp yoshitwit69"
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
@@ -43,7 +43,7 @@
     },
     {
       "parameters": {
-        "command": "cd /files/n8n_tools\nnpx tsx src/xfetch/cli.ts --inline-media -v -e 亜紀報 -e アキノメイト aikioku"
+        "command": "cd /files/n8n_tools\nnode src/xfetch/cli.ts --inline-media -v -e 亜紀報 -e アキノメイト aikioku"
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
@@ -100,43 +100,6 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "#random",
-          "mode": "name"
-        },
-        "text": "={{ $json.text }}",
-        "otherOptions": {
-          "includeLinkToWorkflow": false,
-          "botProfile": {
-            "imageValues": {
-              "profilePhotoType": "image",
-              "icon_url": "={{ $json.author.profile_image_url }}"
-            }
-          },
-          "unfurl_links": true,
-          "sendAsUser": "={{ $json.author.name }}"
-        }
-      },
-      "type": "n8n-nodes-base.slack",
-      "typeVersion": 2.4,
-      "position": [
-        768,
-        0
-      ],
-      "id": "d5451a41-cbf8-4a92-81b2-deb485132abd",
-      "name": "#random にポストする",
-      "webhookId": "e38a3450-8897-468a-8021-fcb85f55612e",
-      "credentials": {
-        "slackApi": {
-          "id": "u023lHhO0RxPltWG",
-          "name": "Slack account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
           "value": "#workflow",
           "mode": "name"
         },
@@ -161,6 +124,43 @@
       ],
       "id": "e694f527-e4d3-49b5-b514-ca2a62e8bd23",
       "name": "#workflow にポストする",
+      "webhookId": "e38a3450-8897-468a-8021-fcb85f55612e",
+      "credentials": {
+        "slackApi": {
+          "id": "u023lHhO0RxPltWG",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#artists",
+          "mode": "name"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "botProfile": {
+            "imageValues": {
+              "profilePhotoType": "image",
+              "icon_url": "={{ $json.author.profile_image_url }}"
+            }
+          },
+          "unfurl_links": true,
+          "sendAsUser": "={{ $json.author.name }}"
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        768,
+        0
+      ],
+      "id": "d5451a41-cbf8-4a92-81b2-deb485132abd",
+      "name": "#artists にポストする",
       "webhookId": "e38a3450-8897-468a-8021-fcb85f55612e",
       "credentials": {
         "slackApi": {
@@ -240,7 +240,7 @@
       "main": [
         [
           {
-            "node": "#random にポストする",
+            "node": "#artists にポストする",
             "type": "main",
             "index": 0
           }
@@ -255,7 +255,7 @@
   "staticData": {
     "node:2時間おきに": {
       "recurrenceRules": [
-        14
+        2
       ]
     },
     "node:2時間おきに1": {
@@ -268,9 +268,9 @@
     "templateCredsSetupCompleted": true
   },
   "pinData": {},
-  "versionId": "86a7f744-cf71-424d-bfb6-077e28dc2147",
-  "activeVersionId": "86a7f744-cf71-424d-bfb6-077e28dc2147",
-  "versionCounter": 2210,
+  "versionId": "e480910c-6e06-4974-873b-b07d29eacf7c",
+  "activeVersionId": "e480910c-6e06-4974-873b-b07d29eacf7c",
+  "versionCounter": 3229,
   "triggerCount": 1,
   "tags": [],
   "shared": [
@@ -293,7 +293,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "Version 86a7f744",
+    "name": "Version e480910c",
     "description": ""
   }
 }

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-04-26T15:25:24.677Z",
+  "updatedAt": "2026-11-03T17:12:32.760Z",
   "createdAt": "2026-03-18T11:16:38.911Z",
   "id": "YkftrLwYHXH93yuq",
   "name": "買い物リスト管理",
@@ -17,35 +17,11 @@
       "typeVersion": 2.1,
       "position": [
         0,
-        96
+        192
       ],
       "id": "0b4e7127-a09d-4f2b-918c-407797f305bf",
       "name": "買い物リストにチェック",
       "webhookId": "0e439d56-8a39-4433-ba7b-3462ec1073a6"
-    },
-    {
-      "parameters": {
-        "trigger": [
-          "app_mention"
-        ],
-        "watchWorkspace": true,
-        "options": {}
-      },
-      "type": "n8n-nodes-base.slackTrigger",
-      "typeVersion": 1,
-      "position": [
-        0,
-        -176
-      ],
-      "id": "25d3c5c1-81fa-404a-8b68-096e32ecd0db",
-      "name": "Slack メンション",
-      "webhookId": "d36d5165-b0f1-41e9-bb1d-65499931408f",
-      "credentials": {
-        "slackApi": {
-          "id": "u023lHhO0RxPltWG",
-          "name": "Slack account"
-        }
-      }
     },
     {
       "parameters": {
@@ -59,27 +35,27 @@
       "typeVersion": 1.3,
       "position": [
         0,
-        304
+        400
       ],
       "id": "f3ec1455-ec87-4eda-8d8b-c951bf65ad40",
       "name": "深夜"
     },
     {
       "parameters": {
-        "command": "cd /files/n8n_tools\nnpx tsx src/shopping_list/cli.ts purge"
+        "command": "cd /files/n8n_tools\nnode src/shopping_list/cli.ts purge"
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
       "position": [
         208,
-        304
+        400
       ],
       "id": "3de8a3cd-9ac7-4319-83d8-a989dc8e45b5",
       "name": "shopping_list purge"
     },
     {
       "parameters": {
-        "command": "=cd /files/n8n_tools\ncat <<'__SLACK_PAYLOAD_END__' | npx tsx src/shopping_list/cli.ts dispatch\n{{ JSON.stringify($json) }}\n__SLACK_PAYLOAD_END__"
+        "command": "=cd /files/n8n_tools\ncat <<'__SLACK_PAYLOAD_END__' | node src/shopping_list/cli.ts dispatch\n{{ JSON.stringify($json.body) }}\n__SLACK_PAYLOAD_END__"
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
@@ -88,7 +64,8 @@
         -176
       ],
       "id": "2d0003ca-a3ba-4b52-9896-c7361b3350e4",
-      "name": "shopping_list dispatch"
+      "name": "shopping_list dispatch",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -138,7 +115,7 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "={{ $('Slack メンション').item.json.channel }}",
+          "value": "={{ $('Slack メンション').item.json.body.channel }}",
           "mode": "id"
         },
         "messageType": "block",
@@ -175,10 +152,10 @@
         "resource": "reaction",
         "channelId": {
           "__rl": true,
-          "value": "={{ $('Slack メンション').item.json.channel }}",
+          "value": "={{ $('Slack メンション').item.json.body.channel }}",
           "mode": "id"
         },
-        "timestamp": "={{ $('Slack メンション').item.json.ts }}",
+        "timestamp": "={{ $('Slack メンション').item.json.body.ts }}",
         "name": "white_check_mark"
       },
       "type": "n8n-nodes-base.slack",
@@ -199,29 +176,83 @@
     },
     {
       "parameters": {
-        "command": "=cd /files/n8n_tools\ncat <<'__SLACK_PAYLOAD_END__' | npx tsx src/slackutils/checkboxes/cli.ts\n{{ $json.body.payload }}\n__SLACK_PAYLOAD_END__"
+        "command": "=cd /files/n8n_tools\ncat <<'__SLACK_PAYLOAD_END__' | node src/slackutils/checkboxes/cli.ts\n{{ $json.body.payload }}\n__SLACK_PAYLOAD_END__"
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
       "position": [
         208,
-        96
+        192
       ],
       "id": "4242d2a4-5455-4eee-b97f-921dcd4f388b",
-      "name": "チェックボックス展開"
+      "name": "チェックボックス展開",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "command": "=cd /files/n8n_tools\ncat <<'__STATE_MAP_END__' | npx tsx src/shopping_list/cli.ts update\n{{ $json.stdout }}\n__STATE_MAP_END__"
+        "command": "=cd /files/n8n_tools\ncat <<'__STATE_MAP_END__' | node src/shopping_list/cli.ts update\n{{ $json.stdout }}\n__STATE_MAP_END__"
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
       "position": [
         416,
-        96
+        192
       ],
       "id": "8a7fde31-cbf4-4dcf-a84f-d355d051f3ca",
       "name": "shopping_list update"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Slack メンション').item.json.channel }}",
+          "mode": "id"
+        },
+        "messageType": "block",
+        "blocksUi": "失敗しました",
+        "text": "blah blah blah",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "botProfile": {
+            "imageValues": {
+              "profilePhotoType": "emoji",
+              "icon_emoji": "shopping_trolley"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        416,
+        32
+      ],
+      "id": "6c37348b-9933-4a6f-bdb0-20f6ff92c74d",
+      "name": "エラー送信",
+      "webhookId": "67b4bddc-f235-4f59-8424-8ee5d9399b48",
+      "credentials": {
+        "slackApi": {
+          "id": "u023lHhO0RxPltWG",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopping-list-mention",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -176
+      ],
+      "id": "9761f721-c1d2-4f2d-97bd-dd6ff492cce2",
+      "name": "Slack メンション",
+      "webhookId": "ddcc72e7-2987-41b7-aaca-a0791b808a79"
     }
   ],
   "connections": {
@@ -230,17 +261,6 @@
         [
           {
             "node": "チェックボックス展開",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Slack メンション": {
-      "main": [
-        [
-          {
-            "node": "shopping_list dispatch",
             "type": "main",
             "index": 0
           }
@@ -268,6 +288,13 @@
         [
           {
             "node": "list? add?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "エラー送信",
             "type": "main",
             "index": 0
           }
@@ -300,6 +327,24 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "エラー送信",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack メンション": {
+      "main": [
+        [
+          {
+            "node": "shopping_list dispatch",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     }
@@ -320,9 +365,9 @@
     "templateCredsSetupCompleted": true
   },
   "pinData": {},
-  "versionId": "7caf9b32-9185-4d82-a959-7114bfce4f3b",
-  "activeVersionId": "7caf9b32-9185-4d82-a959-7114bfce4f3b",
-  "versionCounter": 722,
+  "versionId": "aa1f3928-0acd-46b5-8343-a9a5672bf867",
+  "activeVersionId": "aa1f3928-0acd-46b5-8343-a9a5672bf867",
+  "versionCounter": 780,
   "triggerCount": 3,
   "tags": [],
   "shared": [
@@ -345,7 +390,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "Version 7caf9b32",
+    "name": "Version aa1f3928",
     "description": ""
   }
 }

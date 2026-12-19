@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-07-06T07:42:57.382Z",
+  "updatedAt": "2026-10-30T18:17:54.240Z",
   "createdAt": "2026-03-31T17:30:35.534Z",
   "id": "rIXH6jYyHVcvxtvA",
   "name": "リポジトリの状態チェック",
@@ -9,7 +9,7 @@
   "nodes": [
     {
       "parameters": {
-        "command": "cd /files/n8n_tools\nnpx tsx src/ghscan/cli.ts\n"
+        "command": "cd /files/n8n_tools\nnode src/ghscan/cli.ts\n"
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
@@ -22,7 +22,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const stdout = $input.first().json.stdout;\nconst repos = JSON.parse(stdout);\n\nif (repos.length === 0) {\n  return [];\n}\n\nconst lines = repos.map(repo => {\n  const problems = [];\n\n  if (repo.pullRequests && repo.pullRequests.length > 0) {\n    for (const pr of repo.pullRequests) {\n      problems.push(`    • <${pr.url}|${pr.title}>`);\n    }\n  }\n  if (repo.noActionlint) {\n    problems.push(`• actionlint が導入されていません`);\n  }\n  if (repo.noDependabot) {\n    problems.push(`• dependabot が導入されていません`);\n  }\n  if (repo.noDependabotCooldown) {\n    problems.push(`• dependabot に cooldown が設定されていません`);\n  }\n  if (repo.noPackageCooldown) {\n    problems.push(`• パッケージマネージャに cooldown が設定されていません`);\n  }\n  if (repo.outdatedLanguages) {\n    for (const lang of repo.outdatedLanguages) {\n      problems.push(`• 利用している ${lang} バージョンが古い可能性があります `);\n    }\n  }\n\n  return `*<${repo.url}|${repo.name}>*\\n${problems.join('\\n')}`;\n});\n\nreturn [{ json: { text: lines.join('\\n\\n') } }];"
+        "jsCode": "const stdout = $input.first().json.stdout;\nconst repos = JSON.parse(stdout);\n\nif (repos.length === 0) {\n  return [];\n}\n\nconst lines = repos.map(repo => {\n  const problems = [];\n\n  if (repo.pullRequests && repo.pullRequests.length > 0) {\n    for (const pr of repo.pullRequests) {\n      problems.push(`    • <${pr.url}|${pr.title}>`);\n    }\n  }\n  if (repo.noActionlint) {\n    problems.push(`• actionlint が導入されていません`);\n  }\n  if (repo.noActionsLock) {\n    problems.push(`• actions.lock が導入されていません`);\n  }\n  if (repo.noDependabot) {\n    problems.push(`• dependabot が導入されていません`);\n  }\n  if (repo.noDependabotCooldown) {\n    problems.push(`• dependabot に cooldown が設定されていません`);\n  }\n  if (repo.noPackageCooldown) {\n    problems.push(`• パッケージマネージャに cooldown が設定されていません`);\n  }\n  if (repo.outdatedLanguages) {\n    for (const lang of repo.outdatedLanguages) {\n      problems.push(`• 利用している ${lang} バージョンが古い可能性があります `);\n    }\n  }\n\n  return `*<${repo.url}|${repo.name}>*\\n${problems.join('\\n')}`;\n});\n\nreturn [{ json: { text: lines.join('\\n\\n') } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -79,7 +79,7 @@
           "value": "#workflow",
           "mode": "name"
         },
-        "text": "={{ `GITHUB_TOKEN の有効期限が近づいています: ${$json.stdout.parseJson().expiration}` }}",
+        "text": "={{ `GHSCAN_GITHUB_TOKEN の有効期限が近づいています: ${$json.stdout.parseJson().expiration}` }}",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -102,7 +102,7 @@
     },
     {
       "parameters": {
-        "command": "cd /files/n8n_tools\nnpx tsx src/ghtoken/cli.ts"
+        "command": "cd /files/n8n_tools\nnode src/ghtoken/cli.ts GHSCAN_GITHUB_TOKEN"
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
@@ -148,72 +148,6 @@
     },
     {
       "parameters": {
-        "command": "cd /files/n8n_tools\nnpx tsx src/ghome/cli.ts \"Hello world\"\n"
-      },
-      "type": "n8n-nodes-base.executeCommand",
-      "typeVersion": 1,
-      "position": [
-        208,
-        384
-      ],
-      "id": "77ef4172-9178-403d-bd3e-037419ccff3b",
-      "name": "Execute Command"
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 0 */2 * * 0,1"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.3,
-      "position": [
-        0,
-        160
-      ],
-      "id": "cb334e41-d416-4bf4-8c7c-0e6b3e95afec",
-      "name": "月火 2時間おき"
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 0 12 * * 6"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.3,
-      "position": [
-        0,
-        -160
-      ],
-      "id": "5f99c8a0-6ac7-4ca6-83d7-80c7b1a75c16",
-      "name": "土月 12:00"
-    },
-    {
-      "parameters": {
-        "command": "cd /files/n8n_tools\nnpx tsx src/ghscan/cli.ts --label auto-merge\n"
-      },
-      "type": "n8n-nodes-base.executeCommand",
-      "typeVersion": 1,
-      "position": [
-        208,
-        160
-      ],
-      "id": "e8e0ecc4-7496-4b25-9fbb-f9526a2168b4",
-      "name": "ghscan の実行 (for auto-merge)"
-    },
-    {
-      "parameters": {
         "httpMethod": "POST",
         "path": "ghscan",
         "options": {
@@ -229,6 +163,25 @@
       "id": "4994f875-be27-4778-985e-70d982f2a7ef",
       "name": "/ghscan on Slack",
       "webhookId": "3d37c086-cc47-44ff-a72b-ef5978694fe1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 12
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        -160
+      ],
+      "id": "5f99c8a0-6ac7-4ca6-83d7-80c7b1a75c16",
+      "name": "毎日 12:00"
     }
   ],
   "connections": {
@@ -277,18 +230,18 @@
         []
       ]
     },
-    "月火 2時間おき": {
+    "/ghscan on Slack": {
       "main": [
         [
           {
-            "node": "ghscan の実行 (for auto-merge)",
+            "node": "ghscan の実行",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "土月 12:00": {
+    "毎日 12:00": {
       "main": [
         [
           {
@@ -298,28 +251,6 @@
           },
           {
             "node": "ghtoken の実行",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "ghscan の実行 (for auto-merge)": {
-      "main": [
-        [
-          {
-            "node": "レスポンスの加工",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "/ghscan on Slack": {
-      "main": [
-        [
-          {
-            "node": "ghscan の実行",
             "type": "main",
             "index": 0
           }
@@ -340,16 +271,19 @@
     },
     "node:土月 12:00": {
       "recurrenceRules": []
+    },
+    "node:毎日 12:00": {
+      "recurrenceRules": []
     }
   },
   "meta": {
     "templateCredsSetupCompleted": true
   },
   "pinData": {},
-  "versionId": "00d9ca47-ba7f-4b0a-b0e5-e0c25def07c7",
-  "activeVersionId": "00d9ca47-ba7f-4b0a-b0e5-e0c25def07c7",
-  "versionCounter": 320,
-  "triggerCount": 3,
+  "versionId": "887362dc-00b6-44bf-a262-e92c33126814",
+  "activeVersionId": "887362dc-00b6-44bf-a262-e92c33126814",
+  "versionCounter": 356,
+  "triggerCount": 2,
   "tags": [],
   "shared": [
     {
@@ -371,7 +305,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "Version 00d9ca47",
+    "name": "Version 887362dc",
     "description": ""
   }
 }
