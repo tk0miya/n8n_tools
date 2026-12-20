@@ -1,0 +1,239 @@
+# お風呂掃除ボタン (furowash) - M5Stack ATOM Lite
+#
+# ボタンを押すと n8n の webhook に「お風呂を洗った」ことを通知する。
+# LED は最後にお風呂を洗ってからの経過日数を色で表示する。
+#
+#   白              : 当日・1 日後 (経過日数が不明なときも白)
+#   オレンジ        : 2 日以上 (要掃除)
+#   マゼンタ (明滅) : Wi-Fi 未接続
+#
+# ボタンを押したとき
+#   白く点灯 -> 送信成功なら白で 3 回点滅 / 失敗ならマゼンタで点滅
+#
+# マゼンタの点滅は「うまくいかなかった」ことを表す
+
+substitutions:
+  name: furowash
+  friendly_name: お風呂掃除ボタン
+  # TLS のハンドシェイクに 4 秒ほどかかるため、LAN 内の n8n に HTTP で直接つなぐ
+  webhook_url: http://192.168.0.2:5678/webhook/furowash
+  status_url: http://192.168.0.2:5678/webhook/furowash/status
+  # n8n から経過日数を取得する間隔
+  status_interval: 12h
+  # LED の明るさ (0.0 - 1.0)
+  led_brightness: "0.33"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  on_boot:
+    priority: -100
+    then:
+      - script.execute: show_status
+
+esp32:
+  board: m5stack-atom
+  framework:
+    type: esp-idf
+
+logger:
+
+# esphome logs でネットワーク越しにログを見るために使う
+api:
+  # Home Assistant に接続しなくても再起動しないようにする
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  on_connect:
+    - script.execute: fetch_status
+  on_disconnect:
+    - script.execute: show_status
+
+http_request:
+  timeout: 10s
+
+globals:
+  # 最後にお風呂を洗ってからの日数 (-1 は不明)
+  - id: days_since_wash
+    type: int
+    restore_value: true
+    initial_value: "-1"
+  # 直近の webhook 送信が成功したか
+  - id: notify_ok
+    type: bool
+    initial_value: "false"
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: status_led
+    pin: GPIO27
+    num_leds: 1
+    chipset: SK6812
+    channel_colors: GRB
+    default_transition_length: 0s
+    restore_mode: ALWAYS_OFF
+    effects:
+      - pulse:
+          name: slow_pulse
+          transition_length: 1s
+          update_interval: 1s
+          min_brightness: 10%
+          max_brightness: ${led_brightness}
+
+binary_sensor:
+  - platform: gpio
+    id: wash_button
+    pin:
+      number: GPIO39
+      inverted: true
+    filters:
+      - delayed_on: 20ms
+    on_press:
+      - script.execute: notify_washed
+
+interval:
+  # 経過日数が変わるのは 4:00 の日付の区切りと、Slack からの記録のときだけ。
+  # お風呂を洗うのは夜なので、12 時間おきの取得で十分
+  - interval: ${status_interval}
+    then:
+      - script.execute: fetch_status
+
+script:
+  # 現在の状態を LED に反映する
+  - id: show_status
+    mode: restart
+    then:
+      - lambda: |-
+          auto call = id(status_led).turn_on();
+          call.set_brightness(${led_brightness});
+          if (!wifi::global_wifi_component->is_connected()) {
+            call.set_rgb(1.0, 0.0, 1.0);
+            call.set_effect("slow_pulse");
+          } else {
+            if (id(days_since_wash) >= 2) {
+              // オレンジ (ガンマ補正で緑が大きく弱まるため、緑は多めに入れる)
+              call.set_rgb(1.0, 0.55, 0.0);
+            } else {
+              call.set_rgb(1.0, 1.0, 1.0);
+            }
+            call.set_effect("None");
+          }
+          call.perform();
+
+  # n8n から経過日数を取得する
+  - id: fetch_status
+    mode: single
+    then:
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - http_request.get:
+                url: ${status_url}
+                capture_response: true
+                max_response_buffer_size: 256
+                on_response:
+                  then:
+                    - lambda: |-
+                        if (response->status_code != 200) {
+                          ESP_LOGW("furowash", "status: HTTP %d", response->status_code);
+                          return;
+                        }
+                        json::parse_json(body, [](JsonObject root) -> bool {
+                          if (!root["days"].is<int>()) {
+                            return false;
+                          }
+                          id(days_since_wash) = root["days"].as<int>();
+                          return true;
+                        });
+                        ESP_LOGI("furowash", "days since wash: %d", id(days_since_wash));
+                on_error:
+                  then:
+                    - logger.log:
+                        level: WARN
+                        format: "status: request failed"
+      # 押下時の点滅中は上書きしない
+      - if:
+          condition:
+            not:
+              script.is_running: notify_washed
+          then:
+            - script.execute: show_status
+
+  # お風呂を洗ったことを n8n に通知する
+  - id: notify_washed
+    mode: single
+    then:
+      # 押した瞬間に白く光らせて手応えを返す
+      - light.turn_on:
+          id: status_led
+          red: 100%
+          green: 100%
+          blue: 100%
+          brightness: ${led_brightness}
+          effect: None
+      - globals.set:
+          id: notify_ok
+          value: "false"
+      # 送信中はメインループが止まるため、先に LED を点灯させておく
+      - delay: 50ms
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - http_request.post:
+                url: ${webhook_url}
+                request_headers:
+                  Content-Type: application/json
+                body: "{}"
+                on_response:
+                  then:
+                    - lambda: |-
+                        if (response->status_code == 200) {
+                          id(notify_ok) = true;
+                          id(days_since_wash) = 0;
+                        } else {
+                          ESP_LOGW("furowash", "notify: HTTP %d", response->status_code);
+                        }
+                on_error:
+                  then:
+                    - logger.log:
+                        level: WARN
+                        format: "notify: request failed"
+      - if:
+          condition:
+            lambda: return id(notify_ok);
+          then:
+            # 成功: 0 日目 (白) に戻ったことを、白の 3 回点滅で示す
+            - repeat:
+                count: 3
+                then:
+                  - light.turn_off: status_led
+                  - delay: 150ms
+                  - light.turn_on:
+                      id: status_led
+                      red: 100%
+                      green: 100%
+                      blue: 100%
+                      brightness: ${led_brightness}
+                  - delay: 150ms
+          else:
+            # 失敗: マゼンタで高速点滅
+            - repeat:
+                count: 10
+                then:
+                  - light.turn_on:
+                      id: status_led
+                      red: 100%
+                      green: 0%
+                      blue: 100%
+                      brightness: ${led_brightness}
+                  - delay: 100ms
+                  - light.turn_off: status_led
+                  - delay: 100ms
+      - script.execute: show_status

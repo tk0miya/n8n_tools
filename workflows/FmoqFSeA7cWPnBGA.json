@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-09-27T06:08:24.858Z",
+  "updatedAt": "2026-09-27T06:30:55.512Z",
   "createdAt": "2026-09-21T12:05:16.490Z",
   "id": "FmoqFSeA7cWPnBGA",
   "name": "amesh",
@@ -27,7 +27,7 @@
     },
     {
       "parameters": {
-        "command": "=cd /files/n8n_tools\nmkdir -p /home/node/.n8n-files\nnpx tsx src/amesh/cli.ts -d /home/node/.n8n-files {{ $json.body.text !== \"\" ? \"--animate\" : \"\" }}"
+        "command": "=cd /files/n8n_tools\nmkdir -p /home/node/.n8n-files\nnode src/amesh/cli.ts -d /home/node/.n8n-files {{ $json.body.text !== \"\" ? \"--animate\" : \"\" }}"
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
@@ -125,9 +125,9 @@
     "templateCredsSetupCompleted": true
   },
   "pinData": {},
-  "versionId": "b5e457c7-81ac-4199-9b5d-d3c5bd4716cd",
-  "activeVersionId": "b5e457c7-81ac-4199-9b5d-d3c5bd4716cd",
-  "versionCounter": 168,
+  "versionId": "0a87ae02-2702-44e5-957c-d8e19551b497",
+  "activeVersionId": "0a87ae02-2702-44e5-957c-d8e19551b497",
+  "versionCounter": 179,
   "triggerCount": 1,
   "tags": [],
   "shared": [
@@ -150,7 +150,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "Version b5e457c7",
+    "name": "Version 0a87ae02",
     "description": ""
   }
 }

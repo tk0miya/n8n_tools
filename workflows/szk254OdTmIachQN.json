@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-07-06T07:54:52.708Z",
+  "updatedAt": "2026-12-19T17:34:30.449Z",
   "createdAt": "2026-05-15T16:38:17.956Z",
   "id": "szk254OdTmIachQN",
   "name": "お風呂掃除チェッカー",
@@ -67,7 +67,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.4,
       "position": [
-        416,
+        1040,
         0
       ],
       "id": "a9b80e13-1199-4de2-9213-a8c99cffbd7e",
@@ -82,12 +82,12 @@
     },
     {
       "parameters": {
-        "jsCode": "function getTodayTimestamp() {\n  const now = new Date();\n  // 28時までをその日として扱う\n  now.setHours(now.getHours() - 4);\n  // その日の0時に丸める\n  now.setHours(0, 0, 0, 0);\n  return Math.floor(now.getTime() / 1000);\n}\n\nconst data = $getWorkflowStaticData('global');\ndata.lastWashedAt = getTodayTimestamp();\n\nreturn [{ json: { code: 200 }}];"
+        "jsCode": "function startOfDay(date) {\n  const JST = 9 * 3600 * 1000;\n  // 28時までをその日として扱う\n  const d = new Date(date.getTime() + JST - 4 * 3600 * 1000);\n  d.setUTCHours(0, 0, 0, 0);\n  return Math.floor((d.getTime() - JST) / 1000);\n}\n\nconst data = $getWorkflowStaticData('global');\ndata.lastWashedAt = startOfDay(new Date());\n\nreturn [{ json: { code: 200 }}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        208,
+        832,
         0
       ],
       "id": "53c6e8b3-18ff-4fdc-b83a-a5a00b7a28a2",
@@ -95,7 +95,7 @@
     },
     {
       "parameters": {
-        "jsCode": "function getTimestamp(daysAgo) {\n  const now = new Date();\n  now.setDate(now.getDate() - daysAgo);\n  now.setHours(0, 0, 0, 0);\n  return Math.floor(now.getTime() / 1000);\n}\n\nconst data = $getWorkflowStaticData('global');\nif (data.lastWashedAt <= getTimestamp(2)) {\n  return [{ json: { code: 200 }}];  \n} else {\n  return [];\n}\n"
+        "jsCode": "function startOfDay(date) {\n  const JST = 9 * 3600 * 1000;\n  // 28時までをその日として扱う\n  const d = new Date(date.getTime() + JST - 4 * 3600 * 1000);\n  d.setUTCHours(0, 0, 0, 0);\n  return Math.floor((d.getTime() - JST) / 1000);\n}\n\nconst data = $getWorkflowStaticData('global');\nconst days = Math.round((startOfDay(new Date()) - data.lastWashedAt) / 86400);\nif (days >= 2) {\n  return [{ json: { code: 200 }}];\n} else {\n  return [];\n}"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -141,6 +141,169 @@
           "name": "Slack account"
         }
       }
+    },
+    {
+      "parameters": {
+        "resource": "reaction",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.channel }}",
+          "mode": "id"
+        },
+        "timestamp": "={{ $json.message_timestamp }}",
+        "name": "sponge"
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        624,
+        192
+      ],
+      "id": "4382d5b7-9bb6-4d62-baa6-157b0b1022f0",
+      "name": "スポンジリアクション追加",
+      "webhookId": "77c724b4-2d7a-4cbf-b09c-b05c74ff598d",
+      "credentials": {
+        "slackApi": {
+          "id": "u023lHhO0RxPltWG",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "furowash-reaction",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -176
+      ],
+      "name": "リアクション受信",
+      "id": "33e74460-8385-446b-acd4-f0580e7564f1",
+      "webhookId": "8319c718-163f-4731-bbea-2f1c46e39395"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.event.reaction }}",
+              "rightValue": "sponge",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "leftValue": "={{ ($json.body.message.reactions ?? []).some(r => r.name === 'sponge' && r.users.includes('U0AMQMUH2L9')) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "leftValue": "={{ ($json.body.message.reactions ?? []).some(r => r.name === 'white_check_mark' && r.users.includes('U0AMQMUH2L9')) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        -176
+      ],
+      "name": "リマインダーへの 🧽?",
+      "id": "3488fc43-ca26-4831-9fa0-b8bc3d2a0d04"
+    },
+    {
+      "parameters": {
+        "resource": "reaction",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('リアクション受信').item.json.body.event.item.channel }}",
+          "mode": "id"
+        },
+        "timestamp": "={{ $('リアクション受信').item.json.body.event.item.ts }}",
+        "name": "white_check_mark"
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        416,
+        -176
+      ],
+      "name": "✅ を付ける",
+      "id": "755a9e0e-6267-4327-afcb-2901ab3d3c06",
+      "webhookId": "5c9104b6-64a5-4793-9ae1-9a6c20fae087",
+      "credentials": {
+        "slackApi": {
+          "id": "u023lHhO0RxPltWG",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function startOfDay(date) {\n  const JST = 9 * 3600 * 1000;\n  // 28時までをその日として扱う\n  const d = new Date(date.getTime() + JST - 4 * 3600 * 1000);\n  d.setUTCHours(0, 0, 0, 0);\n  return Math.floor((d.getTime() - JST) / 1000);\n}\n\nconst data = $getWorkflowStaticData('global');\nif (data.lastWashedAt < startOfDay(new Date())) {\n  return [{ json: { code: 200 }}];  \n} else {\n  return [];\n}\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "f639c707-6512-43a5-b94c-346e48605c69",
+      "name": "掃除の翌日以降?"
+    },
+    {
+      "parameters": {
+        "path": "furowash/status",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -352
+      ],
+      "name": "ステータス取得API",
+      "id": "e37b0835-03a4-4449-b31a-3e7d4147b921",
+      "webhookId": "8319c718-163f-4731-bbea-2f1c46e39395"
+    },
+    {
+      "parameters": {
+        "jsCode": "function startOfDay(date) {\n  const JST = 9 * 3600 * 1000;\n  // 28時までをその日として扱う\n  const d = new Date(date.getTime() + JST - 4 * 3600 * 1000);\n  d.setUTCHours(0, 0, 0, 0);\n  return Math.floor((d.getTime() - JST) / 1000);\n}\n\nconst data = $getWorkflowStaticData('global');\nif (!data.lastWashedAt) {\n  return [{ json: { days: null } }];\n}\n\nconst days = Math.round((startOfDay(new Date()) - data.lastWashedAt) / 86400);\nreturn [{ json: { days, lastWashedAt: data.lastWashedAt } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        -352
+      ],
+      "id": "871f3913-5996-4182-aec5-838b3d77b20e",
+      "name": "Code in JavaScript"
     }
   ],
   "connections": {
@@ -148,7 +311,7 @@
       "main": [
         [
           {
-            "node": "お風呂掃除日を記録",
+            "node": "掃除の翌日以降?",
             "type": "main",
             "index": 0
           }
@@ -187,6 +350,72 @@
           }
         ]
       ]
+    },
+    "要掃除通知": {
+      "main": [
+        [
+          {
+            "node": "スポンジリアクション追加",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "リアクション受信": {
+      "main": [
+        [
+          {
+            "node": "リマインダーへの 🧽?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "リマインダーへの 🧽?": {
+      "main": [
+        [
+          {
+            "node": "✅ を付ける",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "✅ を付ける": {
+      "main": [
+        [
+          {
+            "node": "掃除の翌日以降?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "掃除の翌日以降?": {
+      "main": [
+        [
+          {
+            "node": "お風呂掃除日を記録",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ステータス取得API": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -195,7 +424,7 @@
   },
   "staticData": {
     "global": {
-      "lastWashedAt": 1789689600
+      "lastWashedAt": 1797638400
     },
     "node:Schedule Trigger": {
       "recurrenceRules": []
@@ -205,10 +434,10 @@
     "templateCredsSetupCompleted": true
   },
   "pinData": {},
-  "versionId": "24ae0143-c9fc-4fbd-8b3c-5cbe4c031123",
-  "activeVersionId": "24ae0143-c9fc-4fbd-8b3c-5cbe4c031123",
-  "versionCounter": 156,
-  "triggerCount": 2,
+  "versionId": "f9dcf6c4-bb2a-45b2-b7cb-7843f11abf29",
+  "activeVersionId": "f9dcf6c4-bb2a-45b2-b7cb-7843f11abf29",
+  "versionCounter": 290,
+  "triggerCount": 4,
   "tags": [],
   "shared": [
     {
@@ -230,7 +459,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "Version 24ae0143",
+    "name": "Version f9dcf6c4",
     "description": ""
   }
 }

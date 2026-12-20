@@ -6,7 +6,8 @@
       "WebFetch(domain:registry.npmjs.org)",
       "Bash(git:*)",
       "Bash(gh:*)"
-    ]
+    ],
+    "deny": ["Read(**/secrets.yaml)"]
   },
   "hooks": {
     "PreToolUse": [

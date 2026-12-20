@@ -1,0 +1,361 @@
+{
+  "updatedAt": "2026-11-03T16:59:12.151Z",
+  "createdAt": "2026-11-03T16:48:05.519Z",
+  "id": "IHmVWGDgjy1dAUzT",
+  "name": "Slack イベント振り分け",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "app_mention",
+          "reaction_added"
+        ],
+        "watchWorkspace": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        896
+      ],
+      "name": "Slack イベント",
+      "id": "25c145a4-4266-4304-92b1-1a6e53b7de21",
+      "webhookId": "3396b529-b8e1-42e0-99b3-c935da18685c",
+      "credentials": {
+        "slackApi": {
+          "id": "u023lHhO0RxPltWG",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "app_mention",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "app_mention"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "reaction_added",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reaction_added"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        384,
+        896
+      ],
+      "name": "イベント種別",
+      "id": "bed5965a-9cc3-47a8-937c-da0668b0ff96"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/shopping-list-mention",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        640,
+        784
+      ],
+      "name": "買い物リスト管理へ転送",
+      "id": "3e94e25d-b5f6-4b06-a6e6-0319af985e44"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.item.type }}",
+              "rightValue": "message",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "id": "e92ab5d8-df0c-4730-889b-bc166b5a9fec"
+            },
+            {
+              "leftValue": "={{ $json.item_user }}",
+              "rightValue": "U0AMQMUH2L9",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "id": "fdafbee6-d4c4-4d63-a620-aff8e43a6e9b"
+            },
+            {
+              "leftValue": "={{ $json.user }}",
+              "rightValue": "U0AMQMUH2L9",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              },
+              "id": "b8733519-3a94-407e-8f5c-ff18f768ee88"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        1008
+      ],
+      "name": "bot の投稿へのリアクション?",
+      "id": "d3816de9-f48b-44b8-baa4-fc5ab660585c"
+    },
+    {
+      "parameters": {
+        "url": "https://slack.com/api/reactions.get",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "slackApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "channel",
+              "value": "={{ $json.item.channel }}"
+            },
+            {
+              "name": "timestamp",
+              "value": "={{ $json.item.ts }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        1008
+      ],
+      "name": "リアクション先のメッセージを取得",
+      "id": "39753b9b-436b-4fca-8d4e-7ca40b5adbc6",
+      "credentials": {
+        "slackApi": {
+          "id": "u023lHhO0RxPltWG",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.username }}",
+                    "rightValue": "おふろ",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "6a2a582f-2ae7-4d6e-bd8c-355a11861a98"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "おふろ"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1120,
+        1008
+      ],
+      "name": "投稿者",
+      "id": "51ba4a0d-9839-4041-9adc-6f662350d9d5"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/furowash-reaction",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ event: $('bot の投稿へのリアクション?').item.json, message: $json.message }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        1008
+      ],
+      "name": "お風呂掃除チェッカーへ転送",
+      "id": "7b1303f1-bdce-4191-8c77-752d7185a473"
+    }
+  ],
+  "connections": {
+    "Slack イベント": {
+      "main": [
+        [
+          {
+            "node": "イベント種別",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "イベント種別": {
+      "main": [
+        [
+          {
+            "node": "買い物リスト管理へ転送",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "bot の投稿へのリアクション?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "bot の投稿へのリアクション?": {
+      "main": [
+        [
+          {
+            "node": "リアクション先のメッセージを取得",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "リアクション先のメッセージを取得": {
+      "main": [
+        [
+          {
+            "node": "投稿者",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "投稿者": {
+      "main": [
+        [
+          {
+            "node": "お風呂掃除チェッカーへ転送",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "versionId": "b8fd3ef1-2564-4647-affd-69a99fa8d86b",
+  "activeVersionId": "b8fd3ef1-2564-4647-affd-69a99fa8d86b",
+  "versionCounter": 22,
+  "triggerCount": 1,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-11-03T16:48:05.522Z",
+      "createdAt": "2026-11-03T16:48:05.522Z",
+      "role": "workflow:owner",
+      "workflowId": "IHmVWGDgjy1dAUzT",
+      "projectId": "yHsQmZORZPbcy5z9",
+      "project": {
+        "updatedAt": "2026-03-18T11:12:41.262Z",
+        "createdAt": "2026-03-16T17:57:23.506Z",
+        "id": "yHsQmZORZPbcy5z9",
+        "name": "Takeshi KOMIYA <i.tkomiya@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "creatorId": "1c19844f-d045-4284-87f7-cece9750f135"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version b8fd3ef1",
+    "description": ""
+  }
+}
